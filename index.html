@@ -115,7 +115,7 @@ async function loadRegisteredCardsCount(){
   } catch (e) {
     console.error("Unable to load registered cards:", e);
     $("registeredCardsCount").textContent =
-      "Total Registered Cards: Unable to load";
+  "Error: " + e.message;
   }
 }
 function showCard(data){$("cardSetup").classList.add("hidden");$("cardView").classList.remove("hidden");$("cardCode").textContent="Your card: "+data.card_code.slice(0,8)+"…";$("stampGrid").innerHTML=Array.from({length:8},(_,i)=>`<div class="stamp ${i<data.stamps?"filled":""}"><b>${i<data.stamps?"☕":"＋"}</b>${i<data.stamps?"COLLECTED":"STAMP"}</div>`).join("");$("stampCount").textContent=data.stamps>=8?"Reward unlocked! Show staff to redeem your FREE Choco Nella.":`${data.stamps} of 8 stamps · ${8-data.stamps} more to your free Choco Nella`;$("qr").innerHTML="";if(window.QRCode)new QRCode($("qr"),{text:data.card_code,width:170,height:170,colorDark:"#493a38",colorLight:"#ffffff"});else $("qr").textContent=data.card_code}
