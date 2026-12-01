@@ -101,13 +101,35 @@ document.querySelectorAll("[data-scroll]").forEach(b=>b.onclick=()=>{let id=b.da
 function config(){return window.CSB_CONFIG||{}}
 function client(){const c=config();if(!c.url||!c.anonKey)throw Error("The website has not been connected to its secure database yet. Follow the setup guide.");if(!sb)sb=window.supabase.createClient(c.url,c.anonKey);return sb}
 async function syncPublicMenu(){try{const c=config();if(!c.url||!c.anonKey)return;const {data,error}=await client().from("csb_menu_items").select("category,name,price_text").order("category").order("name");if(error)throw error;if(data&&data.length){MENU=data.map(x=>[x.category,x.name,x.price_text]);renderMenu()}}catch(e){console.warn("Using the built-in menu until database menu is available.",e)}}
+async function loadRegisteredCardsCount(){
+  try {
+    const { count, error } = await client()
+      .from("cafe_loyalty_cards")
+      .select("*", { count: "exact", head: true });
+
+    if (error) throw error;
+
+    $("registeredCardsCount").textContent =
+      "Total Registered Cards: " + count;
+  } catch (e) {
+    console.error("Unable to load registered cards:", e);
+    $("registeredCardsCount").textContent =
+      "Total Registered Cards: Unable to load";
+  }
+}
 function showCard(data){$("cardSetup").classList.add("hidden");$("cardView").classList.remove("hidden");$("cardCode").textContent="Your card: "+data.card_code.slice(0,8)+"…";$("stampGrid").innerHTML=Array.from({length:8},(_,i)=>`<div class="stamp ${i<data.stamps?"filled":""}"><b>${i<data.stamps?"☕":"＋"}</b>${i<data.stamps?"COLLECTED":"STAMP"}</div>`).join("");$("stampCount").textContent=data.stamps>=8?"Reward unlocked! Show staff to redeem your FREE Choco Nella.":`${data.stamps} of 8 stamps · ${8-data.stamps} more to your free Choco Nella`;$("qr").innerHTML="";if(window.QRCode)new QRCode($("qr"),{text:data.card_code,width:170,height:170,colorDark:"#493a38",colorLight:"#ffffff"});else $("qr").textContent=data.card_code}
 async function loadCard(){if(!customerCode)return;try{const {data,error}=await client().rpc("csb_get_card",{p_card_code:customerCode});if(error)throw error;if(data)showCard(data);else throw Error("Card not found")}catch(e){$("cardSetup").classList.remove("hidden");$("cardView").classList.add("hidden");console.warn(e)}}
 $("createCard").onclick=async()=>{try{const {data,error}=await client().rpc("csb_create_card");if(error)throw error;customerCode=data;localStorage.setItem("csb_card_code",data);await loadCard()}catch(e){alert(e.message)}};
 $("copyCode").onclick=()=>navigator.clipboard?.writeText(customerCode);
 loadCard();
 $("login").onclick=async()=>{try{const {data,error}=await client().auth.signInWithPassword({email:$("email").value,password:$("password").value});if(error)throw error;session=data.session;staffReady()}catch(e){$("staffStatus").textContent=e.message;}}
-function staffReady(){$("loginPanel").classList.add("hidden");$("staffPanel").classList.remove("hidden");loadManager();startScanner()}
+function staffReady(){
+  $("loginPanel").classList.add("hidden");
+  $("staffPanel").classList.remove("hidden");
+  loadManager();
+  startScanner();
+  loadRegisteredCardsCount();
+}
 $("logout").onclick=async()=>{if(sb)await sb.auth.signOut();session=null;if(scanner){try{await scanner.stop()}catch(e){}}$("staffPanel").classList.add("hidden");$("loginPanel").classList.remove("hidden")}
 function startScanner(){if(!window.Html5Qrcode)return;scanner=new Html5Qrcode("reader");scanner.start({facingMode:"environment"},{fps:10,qrbox:{width:230,height:230}},code=>{currentScan=code;$("manualCode").value=code;$("staffStatus").textContent="Card scanned. Choose Award 1 stamp or Redeem.";scanner.pause(true)},()=>{}).catch(e=>$("staffStatus").textContent="Camera unavailable. You can enter the card code manually.")}
 async function cardAction(action){const code=$("manualCode").value.trim();if(!code){$("staffStatus").textContent="Scan a customer card or enter its code first.";return}try{const fn=action==="award"?"csb_award_stamp":"csb_redeem_reward";const {data,error}=await client().rpc(fn,{p_card_code:code});if(error)throw error;$("staffStatus").textContent=action==="award"?`Stamp added. Customer now has ${data.stamps}/8 stamps.`:"Free Choco Nella redeemed. A new stamp cycle has started.";if(scanner)scanner.resume();$("manualCode").value="";currentScan="";}catch(e){$("staffStatus").textContent=e.message;if(scanner)scanner.resume()}}
