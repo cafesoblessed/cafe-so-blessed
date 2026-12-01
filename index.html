@@ -103,14 +103,15 @@ function client(){const c=config();if(!c.url||!c.anonKey)throw Error("The websit
 async function syncPublicMenu(){try{const c=config();if(!c.url||!c.anonKey)return;const {data,error}=await client().from("csb_menu_items").select("category,name,price_text").order("category").order("name");if(error)throw error;if(data&&data.length){MENU=data.map(x=>[x.category,x.name,x.price_text]);renderMenu()}}catch(e){console.warn("Using the built-in menu until database menu is available.",e)}}
 async function loadRegisteredCardsCount(){
   try {
-    const { count, error } = await client()
+    const { data, error } = await client()
       .from("csb_loyalty_cards")
-      .select("*", { count: "exact", head: true });
+      .select("id");
 
     if (error) throw error;
 
     $("registeredCardsCount").textContent =
-      "Total Registered Cards: " + count;
+      "Total Registered Cards: " + data.length;
+
   } catch (e) {
     console.error("Unable to load registered cards:", e);
     $("registeredCardsCount").textContent =
