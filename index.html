@@ -104,7 +104,7 @@ async function syncPublicMenu(){try{const c=config();if(!c.url||!c.anonKey)retur
 async function loadRegisteredCardsCount(){
   try {
     const { count, error } = await client()
-      .from("cafe_loyalty_cards")
+      .from("csb_loyalty_cards")
       .select("*", { count: "exact", head: true });
 
     if (error) throw error;
